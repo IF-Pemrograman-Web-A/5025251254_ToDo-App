@@ -1,25 +1,59 @@
-# 5025251254_ToDo-Web
+# DO . IT! - Todo App
+
+Aplikasi todo list sederhana yang dibuat dengan HTML dan CSS untuk tugas **Pemrograman Web (E01)**.
 
 ## Identitas
-**Nama  :** Salsabila Shafdelarosa
 
-**NRP   :** 5025251524
+| | |
+|---|---|
+| Nama | Salsabila Shafadellarosa |
+| NRP | 5025251254 |
+| Kelas | Pemrograman Web A |
+| Branch | E01 |
 
-**Kelas :** Pemrograman Web A
+## Deskripsi
 
-## Preview 
-<img width="1895" height="967" alt="image" src="https://github.com/user-attachments/assets/189a1ae1-9cc3-41f3-a7e6-1b9f0b7a7684" />
+DO . IT! adalah aplikasi todo list sederhana untuk mencatat dan memantau tugas sehari-hari. Setiap task punya tanggal tenggat dan tingkat urgensi, sehingga mudah melihat mana yang perlu dikerjakan lebih dulu.
+## Teknologi
 
-## 📌 About The Project
-**DO . IT!** is a static Todo List webpage designed to help users organize and manage their daily tasks.
+- HTML5
+- CSS3
+- Google Fonts (Poppins)
 
-This project focuses on creating a clean, responsive, and visually appealing user interface using **HTML and CSS only**.
-
-## 📂 Project Structure
-
-```text
-DO-IT/
-│
+## Struktur Folder
+```
+5025251254_ToDo-App/
 ├── index.html
 ├── style.css
 └── README.md
+```
+
+## Tampilan Desktop
+
+![Tampilan desktop](images/desktop.png)
+
+_Keterangan: halaman utama dengan daftar task di panel kiri dan detail task di panel kanan._
+
+## Detail Task
+
+![Detail task](images/detail.png)
+
+_Keterangan: panel detail yang muncul setelah task dipilih._
+
+## Tampilan Mobile
+
+![Tampilan mobile](images/mobile.png)
+
+_Keterangan: tampilan responsive di layar kecil (max-width 768px)._
+
+## Fitur
+
+- Daftar task dengan due date dan level urgency (Urgent, Important, Normal)
+- Panel detail task
+- Form Add New Task
+- Tampilan responsive
+
+_Sesuaikan daftar fitur dengan yang benar-benar ada di tugasmu._
+
+## Catatan
+

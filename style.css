@@ -13,7 +13,8 @@
 }
 
 body {
-    font-family: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'Poppins', Arial, Helvetica, sans-serif;
+    font-weight: 400;
     background-color: var(--cream);
     color: var(--black);
 }
@@ -39,7 +40,7 @@ header {
     color: var(--black);
     font-size: 30px;
     letter-spacing: 1px;
-    font-weight: 900;
+    font-weight: 800;
 }
 
 .user-profile {
@@ -52,19 +53,17 @@ header {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background-color: var(--accent);
+    background-color: var(--pink);
+    border: 2px solid var(--black);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2317231d'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M12 14c-5 0-8 2.5-8 5v1h16v-1c0-2.5-3-5-8-5z'/%3E%3C/svg%3E");
     background-size: 60%;
     background-position: center;
     background-repeat: no-repeat;
-    object-fit: cover;
-    color: transparent;
-    font-size: 0;
 }
 
 .user-name {
     color: var(--black);
-    font-weight: 700;
+    font-weight: 600;
 }
 
 /* Main container */
@@ -98,7 +97,7 @@ header {
 
 .panel-header h2 {
     font-size: 22px;
-    font-weight: 900;
+    font-weight: 800;
 }
 
 .badge-count {
@@ -112,7 +111,7 @@ header {
     border: 2px solid var(--black);
     border-radius: 50%;
     font-size: 12px;
-    font-weight: 900;
+    font-weight: 600;
 }
 
 /* Todo item */
@@ -152,7 +151,7 @@ header {
 .task-title {
     flex: 1;
     font-size: 15px;
-    font-weight: 700;
+    font-weight: 400;
 }
 
 .arrow {
@@ -171,11 +170,11 @@ header {
 
 .meta-due {
     color: #555;
-    font-weight: 700;
+    font-weight: 400;
 }
 
 .meta-urgency {
-    font-weight: 900;
+    font-weight: 500;
 }
 
 .urgent {
@@ -190,20 +189,29 @@ header {
     color: #2e9e1f;
 }
 
-/* Add task button */
+/* Add task form & button */
+
+.new-task-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
 
 .new-task-form input,
 .new-task-form select {
     width: 100%;
     padding: 10px;
-    border: 1px solid var(--line);
+    border: 2px solid var(--black);
     border-radius: 8px;
-    font: inherit;
+    font-family: 'Poppins', Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    font-weight: 400;
 }
 
 .add-task {
     width: 100%;
-    margin-top: 10px;
+    margin-top: 0;
     padding: 12px;
     border: 2px dashed var(--black);
     border-radius: 10px;
@@ -214,7 +222,8 @@ header {
     justify-content: center;
     gap: 8px;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 500;
+    font-family: 'Poppins', Arial, Helvetica, sans-serif;
 }
 
 .add-task:hover {
@@ -239,7 +248,7 @@ header {
 .empty-state h2 {
     margin-bottom: 8px;
     color: #fff;
-    font-weight: 900;
+    font-weight: 800;
 }
 
 /* Editor */
@@ -257,7 +266,7 @@ header {
 
 .editor-header h2 {
     font-size: 22px;
-    font-weight: 900;
+    font-weight: 800;
 }
 
 .btn-close {
@@ -274,12 +283,13 @@ header {
 
 .editor-body h3 {
     font-size: 20px;
-    font-weight: 900;
+    font-weight: 600;
 }
 
 .editor-body p {
-    color: #444;
+    color: #222;
     line-height: 1.5;
+    font-weight: 400;
 }
 
 .editor-meta {
@@ -288,12 +298,21 @@ header {
     gap: 8px;
 }
 
+.editor-meta label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
 .editor-meta input,
 .editor-meta select {
     padding: 10px;
     border: 2px solid var(--black);
     border-radius: 7px;
     font-size: 14px;
+    font-family: 'Poppins', Arial, Helvetica, sans-serif;
+    font-weight: 400;
     background-color: #fff;
 }
 
@@ -309,7 +328,8 @@ header {
     padding: 10px 16px;
     border-radius: 7px;
     cursor: pointer;
-    font-weight: 900;
+    font-weight: 600;
+    font-family: 'Poppins', Arial, Helvetica, sans-serif;
     border: 2px solid var(--black);
     box-shadow: 3px 3px 0 var(--black);
     transition: transform 0.1s, box-shadow 0.1s;
@@ -331,12 +351,12 @@ header {
     color: var(--black);
 }
 
-
 footer {
     padding: 20px;
     text-align: center;
     color: var(--black);
     font-size: 13px;
+    font-weight: 400;
     background-color: var(--lime);
     border-top: 3px solid var(--black);
 }
