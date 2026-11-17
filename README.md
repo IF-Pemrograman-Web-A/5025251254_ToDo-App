@@ -14,6 +14,7 @@ Aplikasi todo list sederhana yang dibuat dengan HTML dan CSS untuk tugas **Pemro
 ## Deskripsi
 
 DO . IT! adalah aplikasi todo list sederhana untuk mencatat dan memantau tugas sehari-hari. Setiap task punya tanggal tenggat dan tingkat urgensi, sehingga mudah melihat mana yang perlu dikerjakan lebih dulu.
+
 ## Teknologi
 
 - HTML5
@@ -29,22 +30,15 @@ DO . IT! adalah aplikasi todo list sederhana untuk mencatat dan memantau tugas s
 ```
 
 ## Tampilan Desktop
+<img width="1900" height="967" alt="image" src="https://github.com/user-attachments/assets/d553fcf6-c706-4730-abe7-e309231626dd" />
 
-![Tampilan desktop](images/desktop.png)
-
-_Keterangan: halaman utama dengan daftar task di panel kiri dan detail task di panel kanan._
-
-## Detail Task
-
-![Detail task](images/detail.png)
-
-_Keterangan: panel detail yang muncul setelah task dipilih._
+_Keterangan: Tampilan desktop terbagi menjadi dua panel. Panel kiri berisi daftar task beserta tanggal tenggat dan tingkat urgensinya, lengkap dengan form untuk menambah task baru. Panel kanan menampilkan detail task yang dipilih, di mana tanggal dan urgensinya bisa diubah. Header berwarna lime di bagian atas memuat judul aplikasi dan profil pengguna, sedangkan footer berada di bagian bawah halaman._
 
 ## Tampilan Mobile
 
-![Tampilan mobile](images/mobile.png)
+<img width="741" height="842" alt="image" src="https://github.com/user-attachments/assets/f2c5fa5f-2898-41cd-b113-843fff478263" />
 
-_Keterangan: tampilan responsive di layar kecil (max-width 768px)._
+_Keterangan: Pada tampilan mobile, kedua panel disusun menjadi satu kolom: daftar task berada di atas, lalu detail task di bawahnya. Ukuran judul di header dikecilkan dan nama pengguna disembunyikan supaya header tetap rapi, sementara jarak antar elemen dibuat lebih rapat agar muat di layar kecil._
 
 ## Fitur
 
@@ -53,7 +47,4 @@ _Keterangan: tampilan responsive di layar kecil (max-width 768px)._
 - Form Add New Task
 - Tampilan responsive
 
-_Sesuaikan daftar fitur dengan yang benar-benar ada di tugasmu._
-
-## Catatan
 
