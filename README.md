@@ -35,4 +35,5 @@ DO-IT/
 │
 ├── index.html
 ├── style.css
+└── Script.js
 └── README.md

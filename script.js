@@ -1,28 +1,7 @@
-
-const STORAGE_KEY = 'do-it-tasks';
-
 let tasks = [];
 let selectedTaskId = null; 
 let isCreating = false; 
 
-
-function loadTasks() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-        try {
-            tasks = JSON.parse(raw);
-            return;
-        } catch (e) {
-            console.error('Failed to parse stored tasks, resetting.', e);
-        }
-    }
-    tasks = [];
-    saveTasks();
-}
-
-function saveTasks() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-}
 
 function nextId() {
     return tasks.reduce((max, t) => Math.max(max, t.id), 0) + 1;
@@ -47,53 +26,72 @@ function formatDate(isoDate) {
     return `${d} ${MONTHS_ID[m - 1]} ${y}`;
 }
 
-function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
-
 // task list
+
+function createTaskElement(task) {
+    const row = document.createElement('div');
+    row.className = 'todo-list';
+    if (task.done) row.classList.add('done');
+    if (task.id === selectedTaskId) row.classList.add('active');
+    row.dataset.id = task.id;
+
+    const listTask = document.createElement('div');
+    listTask.className = 'list-task';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'task-checkbox';
+    checkbox.checked = task.done;
+    checkbox.addEventListener('change', () => toggleDone(task.id));
+
+    const title = document.createElement('span');
+    title.className = 'task-title';
+    title.textContent = task.title;
+
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.textContent = '\u203A';
+
+    listTask.append(checkbox, title, arrow);
+
+    const meta = document.createElement('div');
+    meta.className = 'todo-meta';
+
+    const due = document.createElement('span');
+    due.className = 'meta-due';
+    due.textContent = `Due : ${formatDate(task.due)}`;
+
+    const urgency = document.createElement('span');
+    urgency.className = `meta-urgency ${task.urgency}`;
+    urgency.textContent = urgencyLabel[task.urgency] || task.urgency;
+
+    meta.append(due, urgency);
+    row.append(listTask, meta);
+
+    row.addEventListener('click', (e) => {
+        if (e.target === checkbox) return;
+        openDetail(task.id);
+    });
+
+    return row;
+}
 
 function renderTaskList() {
     const container = document.getElementById('todo-container');
     const countBadge = document.getElementById('task-count');
 
     countBadge.textContent = tasks.length;
+    container.textContent = '';
 
     if (tasks.length === 0) {
-        container.innerHTML = '<p class="empty-list">No tasks yet. Add one below!</p>';
+        const empty = document.createElement('p');
+        empty.className = 'empty-list';
+        empty.textContent = 'No tasks yet. Add one below!';
+        container.appendChild(empty);
         return;
     }
 
-    container.innerHTML = tasks.map(task => `
-        <div class="todo-list ${task.done ? 'done' : ''} ${task.id === selectedTaskId ? 'active' : ''}" data-id="${task.id}">
-            <div class="list-task">
-                <input type="checkbox" data-id="${task.id}" class="task-checkbox" ${task.done ? 'checked' : ''}>
-                <span class="task-title">${escapeHtml(task.title)}</span>
-                <span class="arrow">&rsaquo;</span>
-            </div>
-            <div class="todo-meta">
-                <span class="meta-due">📅 ${formatDate(task.due)}</span>
-                <span class="meta-urgency ${task.urgency}">⚡ ${urgencyLabel[task.urgency] || task.urgency}</span>
-            </div>
-        </div>
-    `).join('');
-
-    container.querySelectorAll('.todo-list').forEach(row => {
-        row.addEventListener('click', (e) => {
-            if (e.target.classList.contains('task-checkbox')) return;
-            const id = Number(row.dataset.id);
-            openDetail(id);
-        });
-    });
-
-    container.querySelectorAll('.task-checkbox').forEach(cb => {
-        cb.addEventListener('change', (e) => {
-            const id = Number(e.target.dataset.id);
-            toggleDone(id);
-        });
-    });
+    tasks.forEach(task => container.appendChild(createTaskElement(task)));
 }
 
 
@@ -143,18 +141,15 @@ function closeDetail() {
     renderTaskList();
 }
 
-
 function toggleDone(id) {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
     task.done = !task.done;
-    saveTasks();
     renderTaskList();
 }
 
 function deleteSelectedTask() {
     tasks = tasks.filter(t => t.id !== selectedTaskId);
-    saveTasks();
     closeDetail();
 }
 
@@ -176,8 +171,8 @@ function handleEditorSubmit() {
             done: false
         };
         tasks.push(newTask);
-        saveTasks();
-        openDetail(newTask.id);
+        renderTaskList();
+        fillEditorFields(null);
     } else if (selectedTaskId !== null) {
         const task = tasks.find(t => t.id === selectedTaskId);
         if (!task) return;
@@ -185,7 +180,6 @@ function handleEditorSubmit() {
         task.description = description;
         task.due = due;
         task.urgency = urgency;
-        saveTasks();
         renderTaskList();
     }
 }
@@ -211,7 +205,6 @@ function initEventListeners() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadTasks();
     renderTaskList();
     initEventListeners();
 });

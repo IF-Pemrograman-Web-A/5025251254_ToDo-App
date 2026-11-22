@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,36 +20,34 @@
     </header>
 
     <main class="container">
-        <!-- Left Panel: Todo List (main content) -->
+        <!-- Left Panel -->
         <section class="left-panel">
             <div class="panel-header">
                 <h2>My Tasks</h2>
                 <span class="badge-count" id="task-count">0</span>
             </div>
 
-            <!-- Todo items are rendered here by app.js -->
             <div id="todo-container"></div>
 
-            <!-- Opens the editor panel on the right in "new task" mode -->
             <button type="button" class="add-task" id="btn-add-task">
                 <span class="plus">+</span>
                 <span>Add New Task</span>
             </button>
         </section>
 
-        <!-- Right Panel: Task Details (secondary/complementary content) -->
+        <!-- Right Panel -->
         <aside class="right-panel">
-            <!-- Empty state, shown when no task is selected -->
+            <!-- Empty state -->
             <div class="empty-state" id="empty-state">
                 <h2>Task Details</h2>
                 <p>Select a task, or hit "Add New Task", to see it here.</p>
             </div>
 
-            <!-- Detail / add-task editor, filled in dynamically by app.js -->
+            <!-- Editor -->
             <div id="editor-content" class="editor-content" style="display:none;">
                 <div class="editor-header">
                     <h2 id="editor-header-title">Task Details</h2>
-                    <a href="#" class="btn-close" id="btn-close">&times;</a>
+                    <a href="#" class="btn-close" id="btn-close" aria-label="Close task details">&times;</a>
                 </div>
 
                 <form class="editor-body" id="editor-form">
@@ -76,7 +74,7 @@
                     </div>
 
                     <div class="editor-actions">
-                        <button type="button" class="btn-delete" id="btn-delete">Delete Task</button>
+                        <button type="button" class="btn-delete" id="btn-delete" aria-label="Delete task">Delete Task</button>
                         <button type="submit" class="btn-save" id="btn-save">Save Changes</button>
                     </div>
                 </form>
@@ -84,9 +82,7 @@
         </aside>
     </main>
 
-    <footer>
-        <p>&copy; 2026 DO . IT! - 5025251254</p>
-    </footer>
+    <footer></footer>
 
     <script src="script.js"></script>
 </body>
