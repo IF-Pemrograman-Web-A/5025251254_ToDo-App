@@ -166,7 +166,7 @@ header {
 /* Main container */
 
 .container {
-    max-width: 1200px;
+    max-width: 1400px;
     min-height: calc(100vh - 81px);
     margin: 0 auto;
     padding: 30px;
@@ -393,7 +393,8 @@ header {
 }
 
 .editor-field label,
-.editor-meta label {
+.editor-meta label,
+.field-label {
     font-size: 12px;
     font-weight: 700;
     color: var(--on-right);
@@ -552,19 +553,6 @@ header {
 
 [hidden] {
     display: none !important;
-}
-
-
-/* Footer */
-
-footer {
-    padding: 20px;
-    text-align: center;
-    color: var(--black);
-    font-size: 13px;
-    font-weight: 400;
-    background-color: var(--lime);
-    border-top: 3px solid var(--black);
 }
 
 /* Preferensi pengguna */
@@ -749,6 +737,53 @@ footer {
     .filter-btn {
         flex: 1;
     }
+}
+
+/* Fokus keyboard pada filter: ring di dalam tombol agar tidak terpotong overflow: hidden */
+
+.filter-btn:focus-visible {
+    outline-offset: -4px;
+}
+
+.filter-btn[aria-pressed="true"]:focus-visible {
+    outline-color: var(--black);
+}
+
+/* Toast selalu berlatar lime, jadi ring fokusnya harus gelap di kedua tema */
+
+.toast :focus-visible {
+    outline-color: var(--black);
+}
+
+/* Hint, tombol izin notifikasi, dan media pada form */
+
+.hint {
+    font-size: 12px;
+    color: var(--on-right);
+}
+
+.btn-notif {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 8px 14px;
+    background-color: var(--lime);
+    color: var(--black);
+    border: 2px solid var(--line);
+    border-radius: 7px;
+    box-shadow: 3px 3px 0 var(--line);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#image-preview,
+#camera-video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 2px solid var(--line);
+    border-radius: 7px;
 }
 
 .sr-only {

@@ -10,6 +10,11 @@ const $ = (id) => document.getElementById(id);
 
 function openDB() {
     return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+            reject(new Error('IndexedDB is not supported in this browser.'));
+            return;
+        }
+
         const req = indexedDB.open(DB_NAME, DB_VERSION);
 
         req.onupgradeneeded = () => {
@@ -19,17 +24,43 @@ function openDB() {
             }
         };
 
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+            const db = req.result;
+            // Tutup koneksi bila tab lain meminta upgrade versi database
+            db.onversionchange = () => db.close();
+            resolve(db);
+        };
         req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('Database is blocked by another tab. Close other tabs and try again.'));
     });
 }
 
 function run(mode, fn) {
     return openDB().then(db => new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const request = fn(tx.objectStore(STORE));
-        tx.oncomplete = () => { db.close(); resolve(request.result); };
-        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        let settled = false;
+        const finish = (callback, value) => {
+            if (settled) return;
+            settled = true;
+            db.close();
+            callback(value);
+        };
+
+        let tx;
+        let request;
+        try {
+            tx = db.transaction(STORE, mode);
+            request = fn(tx.objectStore(STORE));
+        } catch (err) {
+            // mis. store tidak ada, data tidak bisa di-clone, dll.
+            finish(reject, err);
+            return;
+        }
+
+        request.onerror = () => finish(reject, request.error);
+        tx.oncomplete = () => finish(resolve, request.result);
+        tx.onerror = () => finish(reject, tx.error || request.error);
+        tx.onabort = () => finish(reject, tx.error || request.error ||
+            new DOMException('The transaction was aborted.', 'AbortError'));
     }));
 }
 
@@ -68,6 +99,7 @@ async function loadTasks() {
     } catch (e) {
         console.error('Gagal membaca IndexedDB.', e);
         tasks = [];
+        reportError('Could not load your tasks from the database.');
     }
 }
 
@@ -113,6 +145,18 @@ function announce(message) {
     setTimeout(() => { el.textContent = message; }, 50);
 }
 
+// Pesan error yang terlihat user (toast berada di live region, jadi ikut dibacakan screen reader)
+function reportError(message) {
+    showToast(message, { timeout: 8000 });
+}
+
+function saveErrorMessage(e) {
+    if (e && e.name === 'QuotaExceededError') {
+        return 'Storage is full. Try removing the image or deleting old tasks.';
+    }
+    return 'Could not save the task. Please try again.';
+}
+
 // Task list & editor
 
 let currentFilter = 'all';
@@ -140,6 +184,22 @@ function setFilter(filter) {
     announce(`Showing ${label}: ${visibleTasks().length}`);
 }
 
+// Pindahkan fokus ke elemen tertentu; jika tidak ada, jatuh ke tombol Add New Task
+function applyFocus(selector) {
+    if (!selector) return;
+    const el = document.querySelector(selector) || $('btn-add-task');
+    if (el) el.focus();
+}
+
+// Pilih elemen yang menerima fokus setelah sebuah task hilang dari daftar yang tampil
+function neighborFocus(listBefore, removedId, toSelector) {
+    const index = listBefore.findIndex(t => t.id === removedId);
+    const after = visibleTasks();
+    if (after.length === 0) return '#btn-add-task';
+    const next = after[Math.min(Math.max(index, 0), after.length - 1)];
+    return toSelector(next.id);
+}
+
 function renderTaskList(focusSelector) {
     const container = $('todo-container');
     const countBadge = $('task-count');
@@ -149,31 +209,27 @@ function renderTaskList(focusSelector) {
 
     if (visible.length === 0) {
         container.innerHTML = `<p class="empty-list">${emptyMessage()}</p>`;
+        applyFocus(focusSelector);
         return;
     }
 
     container.innerHTML = visible.map(task => {
         const title = escapeHtml(task.title);
         const selected = task.id === selectedTaskId;
-        const extras = [
-            task.notifyAt ? `<span class="meta-due"><span aria-hidden="true">⏰</span>${escapeHtml(formatDateTime(task.notifyAt))}</span>` : '',
-            task.image ? '<span class="meta-due"><span aria-hidden="true">🖼</span> Has photo</span>' : ''
-        ].join('');
 
         return `
         <div class="todo-list ${task.done ? 'done' : ''} ${selected ? 'active' : ''}" data-id="${task.id}">
             <div class="list-task">
                 <input type="checkbox" data-id="${task.id}" id="task-cb-${task.id}" class="task-checkbox"
-                       aria-label="Mark ${title} as done" ${task.done ? 'checked' : ''}>
-                <button type="button" class="task-open" data-id="${task.id}"${selected ? 'aria-current="true"' : ''}>
+                    aria-label="Mark ${title} as done" ${task.done ? 'checked' : ''}>
+                <button type="button" class="task-open" data-id="${task.id}"${selected ? ' aria-current="true"' : ''}>
                     <span class="task-title">${title}</span>
                     <span class="arrow" aria-hidden="true">&rsaquo;</span>
                 </button>
             </div>
             <div class="todo-meta">
-                <span class="meta-due"><span aria-hidden="true">📅</span> ${escapeHtml(formatDate(task.due))}</span>
-                <span class="meta-urgency ${task.urgency}"><span aria-hidden="true">⚡</span> ${escapeHtml(urgencyLabel[task.urgency] || task.urgency)}</span>
-                ${extras}
+                <span class="meta-due">Due ${escapeHtml(formatDate(task.due))}</span>
+                <span class="meta-urgency ${task.urgency}">${escapeHtml(urgencyLabel[task.urgency] || task.urgency)}</span>
             </div>
         </div>`;
     }).join('');
@@ -193,10 +249,7 @@ function renderTaskList(focusSelector) {
         });
     });
 
-    if (focusSelector) {
-        const el = document.querySelector(focusSelector);
-        if (el) el.focus();
-    }
+    applyFocus(focusSelector);
 }
 
 // Editor
@@ -231,6 +284,7 @@ function fillEditorFields(task) {
     $('notify-at').value = task && task.notifyAt ? task.notifyAt : '';
     setDraftImage(task ? task.image : null);
     setImageStatus('');
+    updateNotifUI();
 }
 
 function showEditorPanel() {
@@ -267,41 +321,62 @@ function openNewTaskForm() {
     $('editor-name').focus();
 }
 
-function closeDetail() {
+function closeDetail(focusSelector) {
     stopCamera();
     const previousId = selectedTaskId;
     selectedTaskId = null;
     isCreating = false;
     $('editor-content').style.display = 'none';
     $('empty-state').style.display = 'block';
-    renderTaskList(previousId !== null ? `.task-open[data-id="${previousId}"]` : '#btn-add-task');
+
+    // Default: kembali ke task yang tadi dibuka, atau ke Add New Task bila sedang membuat task baru
+    const target = focusSelector !== undefined
+        ? focusSelector
+        : (previousId !== null ? `.task-open[data-id="${previousId}"]` : '#btn-add-task');
+    renderTaskList(target);
 }
 
 async function toggleDone(id) {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
-    task.done = !task.done;
+
+    const listBefore = visibleTasks();
+    const previous = task.done;
+    task.done = !previous;
+
     try {
         await TaskDB.put(task);
         announce(`${task.title} marked as ${task.done ? 'done' : 'not done'}`);
     } catch (e) {
         console.error('Gagal menyimpan task.', e);
-        task.done = !task.done;
+        task.done = previous; // kembalikan state agar sama dengan isi database
+        reportError('Could not update the task. Please try again.');
     }
-    renderTaskList(`#task-cb-${id}`);
+
+    // Jika task hilang dari daftar (mis. filter Ongoing), pindahkan fokus ke task di dekatnya
+    const stillVisible = visibleTasks().some(t => t.id === id);
+    renderTaskList(stillVisible
+        ? `#task-cb-${id}`
+        : neighborFocus(listBefore, id, nextId => `#task-cb-${nextId}`));
 }
 
 async function deleteSelectedTask() {
     const task = tasks.find(t => t.id === selectedTaskId);
+    if (!task) return;
+
+    const listBefore = visibleTasks();
+
     try {
-        await TaskDB.remove(selectedTaskId);
-        tasks = tasks.filter(t => t.id !== selectedTaskId);
-        if (task) announce(`Deleted ${task.title}`);
+        await TaskDB.remove(task.id);
     } catch (e) {
         console.error('Gagal menghapus task.', e);
+        reportError('Could not delete the task. Please try again.');
+        return; // panel tetap terbuka; state tidak berubah
     }
-    closeDetail();
-    $('btn-add-task').focus();
+
+    tasks = tasks.filter(t => t.id !== task.id);
+    announce(`Deleted ${task.title}`);
+    closeDetail(neighborFocus(listBefore, task.id, nextId => `.task-open[data-id="${nextId}"]`));
 }
 
 async function handleEditorSubmit() {
@@ -314,11 +389,6 @@ async function handleEditorSubmit() {
     if (!title || !due) return;
 
     stopCamera();
-
-    // persetujuan notifikasi (jika belum diizinkan)
-    if (notifyAt && 'Notification' in window && Notification.permission === 'default') {
-        try { await Notification.requestPermission(); } catch (e) { console.error(e); }
-    }
 
     try {
         if (isCreating) {
@@ -336,21 +406,22 @@ async function handleEditorSubmit() {
         } else if (selectedTaskId !== null) {
             const task = tasks.find(t => t.id === selectedTaskId);
             if (!task) return;
-            if (task.notifyAt !== notifyAt) task.notified = false;
-            task.title = title;
-            task.description = description;
-            task.due = due;
-            task.urgency = urgency;
-            task.notifyAt = notifyAt;
-            task.image = draftImage;
-            await TaskDB.put(task);
+            // Simpan salinan dulu; state di memori baru diubah setelah database berhasil
+            const updated = {
+                ...task,
+                title, description, due, urgency, notifyAt,
+                image: draftImage,
+                notified: task.notifyAt === notifyAt ? task.notified : false
+            };
+            await TaskDB.put(updated);
+            Object.assign(task, updated);
             renderTaskList();
             announce('Task saved');
         }
         checkReminders();
     } catch (e) {
         console.error('Gagal menyimpan task.', e);
-        announce('Could not save the task');
+        reportError(saveErrorMessage(e));
     }
 }
 
@@ -368,6 +439,11 @@ function toDataURL(source, w, h) {
 async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setImageStatus('Camera not supported. Use "Add file" instead.');
+        return;
+    }
+    if (cameraStream) {
+        // Kamera sudah menyala: jangan buka stream kedua (stream lama akan bocor)
+        $('btn-capture').focus();
         return;
     }
     try {
@@ -404,9 +480,20 @@ function capturePhoto() {
         setImageStatus('Camera is not ready yet. Try again.');
         return;
     }
-    setDraftImage(toDataURL(video, video.videoWidth, video.videoHeight));
+
+    let captured = false;
+    try {
+        setDraftImage(toDataURL(video, video.videoWidth, video.videoHeight));
+        captured = true;
+    } catch (e) {
+        console.error('Gagal mengambil foto.', e);
+    }
+
+    // Selalu matikan kamera setelah mencoba mengambil foto, berhasil ataupun tidak
     stopCamera();
-    setImageStatus('Photo captured. Save the task to keep it.');
+    setImageStatus(captured
+        ? 'Photo captured. Save the task to keep it.'
+        : 'Could not capture the photo. Press the camera button to try again.');
     $('btn-camera').focus();
 }
 
@@ -444,6 +531,43 @@ async function registerServiceWorker() {
     } catch (e) {
         console.error('Service worker gagal didaftarkan.', e);
     }
+}
+
+// Izin notifikasi: hanya diminta lewat klik tombol, dengan penjelasan yang jelas
+
+function updateNotifUI() {
+    const btn = $('btn-enable-notif');
+    const status = $('notif-status');
+    if (!btn || !status) return;
+
+    let text;
+    let showButton = false;
+
+    if (!('Notification' in window)) {
+        text = 'System notifications are not supported in this browser. Reminders will appear inside the app.';
+    } else if (Notification.permission === 'granted') {
+        text = 'System notifications are on.';
+    } else if (Notification.permission === 'denied') {
+        text = 'System notifications are blocked in your browser settings. Reminders will appear inside the app.';
+    } else {
+        text = 'Reminders appear inside the app. Enable system notifications to also get them when this tab is in the background.';
+        showButton = true;
+    }
+
+    btn.hidden = !showButton;
+    if (status.textContent !== text) status.textContent = text;
+}
+
+async function requestNotificationPermission() {
+    if (!('Notification' in window)) return;
+    try {
+        await Notification.requestPermission();
+    } catch (e) {
+        console.error('Gagal meminta izin notifikasi.', e);
+    }
+    updateNotifUI();
+    // Tombol hilang setelah dipakai, jadi pindahkan fokus ke field waktu notifikasi
+    $('notify-at').focus();
 }
 
 // Notifikasi UI 
@@ -571,6 +695,21 @@ function initEventListeners() {
     $('btn-upload').addEventListener('click', () => $('image-file').click());
     $('image-file').addEventListener('change', handleFile);
     $('btn-remove-image').addEventListener('click', removeImage);
+
+    // Izin notifikasi (aksi user)
+
+    $('btn-enable-notif').addEventListener('click', requestNotificationPermission);
+    updateNotifUI();
+
+    // Lepaskan kamera jika halaman disembunyikan / ditutup
+
+    window.addEventListener('pagehide', stopCamera);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && cameraStream) {
+            stopCamera();
+            setImageStatus('Camera turned off because the page was hidden.');
+        }
+    });
 
     // Escape menutup kamera
 

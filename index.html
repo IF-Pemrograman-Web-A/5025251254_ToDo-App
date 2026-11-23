@@ -20,7 +20,7 @@
             <!-- dark mode button -->
             <div class="dark-mode-toggle">
                 <label class="switch">
-                    <input type="checkbox" id="dark-mode-switch" aria-label="Dark mode">
+                    <input type="checkbox" id="dark-mode-switch" role="switch" aria-label="Dark mode">
                     <span class="slider"></span>
                 </label>
             </div>
@@ -90,7 +90,10 @@
                         </select>
 
                         <label for="notify-at">Notification Time (optional)</label>
-                        <input type="datetime-local" id="notify-at" name="notify-at">
+                        <input type="datetime-local" id="notify-at" name="notify-at" aria-describedby="notif-status">
+
+                        <button type="button" class="btn-notif" id="btn-enable-notif">Enable system notifications</button>
+                        <p class="hint" id="notif-status" role="status" aria-live="polite"></p>
                     </div>
 
                     <!-- Image field (Media Capture) -->
@@ -147,9 +150,7 @@
         </aside>
     </main>
 
-    <footer>
-        <p>&copy; 2026 DO . IT! - 5025251254</p>
-    </footer>
+    <footer></footer>
 
     <!-- Notifikasi UI (toast) -->
     <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-label="Notifications"></div>
