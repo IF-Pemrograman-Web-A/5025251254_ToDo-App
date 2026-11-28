@@ -12,15 +12,11 @@ Aplikasi todo berbasis web yang bisa dipakai bersama. Setiap user punya daftar t
 
 ## Preview
 
-> **[ SCREENSHOT ]** Tampilan utama (menu Personal, ada beberapa task, satu task terbuka di panel kanan).
-> Simpan sebagai `screenshots/01-home-personal.png`, lalu hapus kotak ini.
+**Tampilan utama**<br>
+<img width="1867" height="1077" alt="image" src="https://github.com/user-attachments/assets/39431664-b89f-4b37-9574-a85045c11e01" />
 
-![Halaman utama menu Personal](screenshots/01-home-personal.png)
-
-> **[ SCREENSHOT ]** Tampilan di layar HP (lebar sempit, sidebar menjadi bar di atas).
-> Simpan sebagai `screenshots/02-mobile.png`, lalu hapus kotak ini.
-
-![Tampilan mobile](screenshots/02-mobile.png)
+**Tampilan di layar HP**<br>
+<img width="488" height="902" alt="image" src="https://github.com/user-attachments/assets/d019123f-b151-4a7f-81b0-7cf4ebfdd85b" /><img width="487" height="902" alt="image" src="https://github.com/user-attachments/assets/4b42e3f5-160b-4392-bf44-0676d0201b2e" />
 
 ## Teknologi
 
