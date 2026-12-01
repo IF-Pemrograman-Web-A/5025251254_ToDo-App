@@ -1,11 +1,13 @@
 <?php
-// actions.php — memproses Create, Update, Delete, toggle (hanya POST)
+// actions.php — memproses Create, Update, Delete, toggle (hanya req POST)
 require 'config.php';
 require 'functions.php';
 
+// redirect ke URL tertentu dan hentikan eksekusi
 function go(string $url) { header('Location: ' . $url); exit; }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') go('index.php');
+
 
 $action = $_POST['action'] ?? '';
 $view   = ($_POST['view'] ?? '') === 'shared' ? 'shared' : 'personal';
@@ -37,15 +39,15 @@ switch ($action) {
         if ($t && (int) $t['user_id'] === $currentUserId) {
             $pdo->prepare('DELETE FROM tasks WHERE id = :id')->execute(['id' => $id]);
             deleteImage($t['image']);
-            flash('Task dihapus.');
+            flash('Task deleted.');
         } else {
-            flash('Hanya pembuat task yang bisa menghapusnya.');
+            flash('Only the creator can delete this task.');
         }
         go(url($view, $filter));
 
     case 'save':
-        $title = trim($_POST['title'] ?? '');
-        $desc  = trim($_POST['description'] ?? '');
+        $title = trim($_POST['description'] ?? '');
+        $desc  = trim($_POST['title'] ?? '');
         $due   = $_POST['due'] ?? '';
         $urg   = array_key_exists($_POST['urgency'] ?? '', URGENCY) ? $_POST['urgency'] : 'normal';
         $vis   = ($_POST['visibility'] ?? '') === 'shared' ? 'shared' : 'personal';
@@ -53,11 +55,11 @@ switch ($action) {
         $notify = ($raw !== '' && ($ts = strtotime($raw))) ? date('Y-m-d H:i:s', $ts) : null;
 
         $existing = $id ? getTask($pdo, $id, $currentUserId) : null;
-        if ($id && !$existing) { flash('Task tidak ditemukan.'); go(url($view, $filter)); }
+        if ($id && !$existing) { flash('Task not found.'); go(url($view, $filter)); }
 
         $dateOk = preg_match('/^\d{4}-\d{2}-\d{2}$/', $due) && strtotime($due) !== false;
         if ($title === '' || !$dateOk) {
-            flash('Nama task dan tanggal wajib diisi.');
+            flash('Task name and due date are required.');
             go(url($view, $filter, $id ?: null, !$id));
         }
 
@@ -66,7 +68,7 @@ switch ($action) {
 
         $image = $existing['image'] ?? null;
         try {
-            $uploaded = handleUpload($_FILES['image'] ?? null);
+            $uploaded = handleDataUrl($_POST['image_data'] ?? null) ?? handleUpload($_FILES['image'] ?? null);
         } catch (RuntimeException $e) {
             flash($e->getMessage());
             go(url($view, $filter, $id ?: null, !$id));
@@ -88,7 +90,7 @@ switch ($action) {
                            'u' => $urg, 'v' => $vis, 'i' => $image, 'n' => $notify]);
             $saved = (int) $pdo->lastInsertId();
         }
-        flash('Task disimpan.');
+        flash('Task saved.');
         go(url($vis, $filter, $saved));
 }
 

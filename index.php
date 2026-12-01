@@ -3,6 +3,7 @@
 require 'config.php';
 require 'functions.php';
 
+
 $view   = ($_GET['view'] ?? '') === 'shared' ? 'shared' : 'personal';
 $filter = in_array($_GET['filter'] ?? '', ['ongoing', 'done'], true) ? $_GET['filter'] : 'all';
 
@@ -18,7 +19,7 @@ $reminders = getReminders($pdo, $currentUserId);
 
 include 'header.php';
 ?>
-<main class="container">
+<main class="container" id="main">
     <?php include 'menu-bar.php'; ?>
     <?php include 'content.php'; ?>
     <?php include 'editor.php'; ?>

@@ -1,5 +1,5 @@
 // sw.js — Service Worker (E05: PWA)
-const VERSION  = 'v3';
+const VERSION  = 'v4';
 const PRECACHE = 'do-it-precache-' + VERSION;  // app shell
 const RUNTIME  = 'do-it-runtime-' + VERSION;   // halaman PHP, foto, font
 

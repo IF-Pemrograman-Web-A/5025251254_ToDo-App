@@ -5,11 +5,13 @@ USE todo_app;
 DROP TABLE IF EXISTS tasks;
 DROP TABLE IF EXISTS users;
 
+-- tabel users: menyimpan data pengguna
 CREATE TABLE users (
     id   INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL
 ) ENGINE=InnoDB;
 
+-- tabel tasks: menyimpan data list tugas pengguna
 CREATE TABLE tasks (
     id          INT AUTO_INCREMENT PRIMARY KEY,
     user_id     INT NOT NULL,

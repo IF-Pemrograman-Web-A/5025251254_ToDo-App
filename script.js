@@ -1,10 +1,14 @@
-// script.js — tema, toast, kamera/gambar, pengingat, aksesibilitas (CRUD sekarang di PHP)
+// script.js — theme, toast, camera/image, reminders, install (PWA), accessibility
+// (CRUD itself is handled by PHP)
+
 const THEME_KEY = 'do-it-theme';
 const $ = (id) => document.getElementById(id);
 
+// Menyimpan data reminder dan stream kamera yang sedang aktif.
 let reminders = window.REMINDERS || [];
 let cameraStream = null;
 
+// Menampilkan pesan untuk membantu pengguna screen reader.
 function announce(message) {
     const el = $('announcer');
     if (!el) return;
@@ -12,7 +16,8 @@ function announce(message) {
     setTimeout(() => { el.textContent = message; }, 50);
 }
 
-// Tema
+// Theme
+// Mengatur mode tampilan terang atau gelap dan menyimpan pilihannya.
 
 function initTheme() {
     const sw = $('dark-mode-switch');
@@ -27,13 +32,19 @@ function initTheme() {
 }
 
 // Toast
+// Menampilkan notifikasi sementara atau notifikasi yang bisa ditutup pengguna.
+// timeout = 0 keeps the toast until the user dismisses it (used for reminders)
 
-function showToast(title, body, href) {
+function showToast(title, body, href, timeout = 0) {
+    const region = $('toast-region');
+    if (!region) return null;
+
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.innerHTML = '<div class="toast-text"><strong></strong><span></span></div><div class="toast-actions"></div>';
     toast.querySelector('strong').textContent = title;
     toast.querySelector('span').textContent = body || '';
+
     const actions = toast.querySelector('.toast-actions');
     if (href) {
         const a = document.createElement('a');
@@ -42,22 +53,29 @@ function showToast(title, body, href) {
         a.textContent = 'Open task';
         actions.appendChild(a);
     }
+
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'toast-btn toast-close';
     close.setAttribute('aria-label', 'Dismiss notification');
     close.textContent = '\u00d7';
-    actions.appendChild(close);
-    $('toast-region').appendChild(toast);
+    toast.appendChild(close);
+
+    region.appendChild(toast);
+    if (timeout) setTimeout(() => toast.remove(), timeout);
+    return toast;
 }
 
-// Gambar (Media Capture)
+// Image (Media Capture)
+// Mengatur proses mengambil, mengunggah, menampilkan, dan menghapus gambar.
 
+// Mengatur pesan status pada bagian gambar.
 function setImageStatus(msg) {
     const el = $('image-status');
     if (el) el.textContent = msg || '';
 }
 
+// Menampilkan atau menyembunyikan preview gambar.
 function setPreview(src) {
     const img = $('image-preview');
     if (src) {
@@ -71,13 +89,14 @@ function setPreview(src) {
     $('btn-remove-image').hidden = !src;
 }
 
-// gambar baru dikirim ke PHP lewat field tersembunyi
+// Menyimpan gambar baru ke hidden field untuk dikirim ke PHP.
 function setNewImage(dataUrl) {
     $('image-data').value = dataUrl;
     $('remove-image').value = '';
     setPreview(dataUrl);
 }
 
+// Mengubah gambar menjadi format JPEG dengan ukuran maksimal 800px.
 function toDataURL(source, w, h) {
     const scale = Math.min(1, 800 / Math.max(w, h));
     const canvas = document.createElement('canvas');
@@ -87,9 +106,15 @@ function toDataURL(source, w, h) {
     return canvas.toDataURL('image/jpeg', 0.8);
 }
 
+// Membuka kamera perangkat untuk mengambil foto.
 async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setImageStatus('Camera not supported. Use "Add file" instead.');
+        setImageStatus('Camera not supported. Use "Upload" instead.');
+        return;
+    }
+    if (cameraStream) {
+        // already on: do not open a second stream (the first one would leak)
+        $('btn-capture').focus();
         return;
     }
     try {
@@ -101,10 +126,11 @@ async function startCamera() {
         $('btn-capture').focus();
     } catch (e) {
         console.error(e);
-        setImageStatus('Could not open the camera. Use "Add file" instead.');
+        setImageStatus('Could not open the camera. Use "Upload" instead.');
     }
 }
 
+// Mematikan kamera dan melepaskan semua track yang aktif.
 function stopCamera() {
     if (cameraStream) {
         cameraStream.getTracks().forEach(t => t.stop());
@@ -117,27 +143,45 @@ function stopCamera() {
     $('btn-capture').hidden = true;
 }
 
+// Mengambil foto dari kamera dan menyimpannya sebagai gambar tugas.
 function capturePhoto() {
     const video = $('camera-video');
     if (!video.videoWidth) {
         setImageStatus('Camera is not ready yet. Try again.');
         return;
     }
-    setNewImage(toDataURL(video, video.videoWidth, video.videoHeight));
+
+    let captured = false;
+    try {
+        setNewImage(toDataURL(video, video.videoWidth, video.videoHeight));
+        captured = true;
+    } catch (e) {
+        console.error(e);
+    }
+
+    // always release the camera after a capture attempt
     stopCamera();
-    setImageStatus('Photo captured. Save the task to keep it.');
+    setImageStatus(captured
+        ? 'Photo captured. Save the task to keep it.'
+        : 'Could not capture the photo. Press Camera to try again.');
     $('btn-camera').focus();
 }
 
+// Memproses gambar yang diunggah dan mengubahnya menjadi JPEG.
 function handleFile(e) {
     const file = e.target.files[0];
-    e.target.value = '';
+    e.target.value = ''; // the picture travels in image_data instead
     if (!file) return;
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-        setNewImage(toDataURL(img, img.naturalWidth, img.naturalHeight));
-        setImageStatus('Image added. Save the task to keep it.');
+        try {
+            setNewImage(toDataURL(img, img.naturalWidth, img.naturalHeight));
+            setImageStatus('Image added. Save the task to keep it.');
+        } catch (err) {
+            console.error(err);
+            setImageStatus('Could not read that image.');
+        }
         URL.revokeObjectURL(url);
     };
     img.onerror = () => {
@@ -147,6 +191,7 @@ function handleFile(e) {
     img.src = url;
 }
 
+// Menghapus gambar yang dipilih dari form tugas.
 function removeImage() {
     $('image-data').value = '';
     $('remove-image').value = '1';
@@ -155,6 +200,7 @@ function removeImage() {
     $('btn-camera').focus();
 }
 
+// Menghubungkan tombol kamera, upload, capture, dan remove dengan fungsinya.
 function initImage() {
     const form = $('editor-form');
     if (!form) return;
@@ -165,10 +211,17 @@ function initImage() {
     $('image-file').addEventListener('change', handleFile);
     $('btn-remove-image').addEventListener('click', removeImage);
 
-    // matikan kamera saat form dikirim
+    // release the camera when the form is sent, the page is hidden or closed
     form.addEventListener('submit', stopCamera);
+    window.addEventListener('pagehide', stopCamera);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && cameraStream) {
+            stopCamera();
+            setImageStatus('Camera turned off because the page was hidden.');
+        }
+    });
 
-    // Escape menutup kamera
+    // Escape closes the camera
     form.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && cameraStream) {
             stopCamera();
@@ -178,26 +231,75 @@ function initImage() {
     });
 }
 
-// Pengingat / notifikasi
+// Notification permission
+// Mengatur izin notifikasi browser dan menampilkan statusnya.
 
+// Memperbarui informasi status izin notifikasi pada tampilan.
+function updateNotifUI() {
+    const btn = $('btn-enable-notif');
+    const status = $('notif-status');
+    if (!btn || !status) return;
+
+    let text;
+    let showButton = false;
+
+    if (!('Notification' in window)) {
+        text = 'System notifications are not supported in this browser. Reminders will appear inside the app.';
+    } else if (Notification.permission === 'granted') {
+        text = 'System notifications are on.';
+    } else if (Notification.permission === 'denied') {
+        text = 'System notifications are blocked in your browser settings. Reminders will appear inside the app.';
+    } else {
+        text = 'Reminders appear inside the app. Enable system notifications to also get them when this tab is in the background.';
+        showButton = true;
+    }
+
+    btn.hidden = !showButton;
+    if (status.textContent !== text) status.textContent = text;
+}
+
+// Meminta izin notifikasi setelah pengguna menekan tombol.
+function initNotifications() {
+    const btn = $('btn-enable-notif');
+    if (!btn) return;
+    updateNotifUI();
+
+    btn.addEventListener('click', async () => {
+        try {
+            await Notification.requestPermission();
+        } catch (e) {
+            console.error(e);
+        }
+        updateNotifUI();
+        $('notify-at').focus(); // the button is gone now, so move focus somewhere sensible
+    });
+}
+
+// Reminders
+// Memeriksa jadwal reminder dan menampilkan notifikasi ketika waktunya tiba.
+
+// Menampilkan reminder melalui notifikasi aplikasi dan notifikasi sistem.
 async function showReminder(t) {
     const title = 'Reminder: ' + t.title;
-    const body = t.description || 'Task kamu menunggu.';
+    const body = t.description || 'Your task is waiting.';
 
-    // notifikasi UI (toast), tanpa permission
+    // in-app notification: works without any permission
     showToast(title, body, t.href);
 
-    // notifikasi sistem (jika diizinkan)
+    // system notification (only when allowed)
     if ('Notification' in window && Notification.permission === 'granted') {
+        const options = { body, tag: 'task-' + t.id, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
         try {
-            const reg = await navigator.serviceWorker.ready;
-            await reg.showNotification(title, { body, tag: 'task-' + t.id, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' });
+            const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+            if (reg) await reg.showNotification(title, options);
+            else new Notification(title, options);
         } catch (e) {
-            try { new Notification(title, { body }); } catch (_) {}
+            console.error(e);
         }
     }
 }
 
+// Mengecek reminder yang sudah jatuh tempo dan menandainya sebagai notified.
 function checkReminders() {
     const now = Date.now();
     const due = reminders.filter(t => new Date(t.notify_at).getTime() <= now);
@@ -209,92 +311,115 @@ function checkReminders() {
     });
 }
 
-// PWA: tombol install & status koneksi
+// PWA: Install Button
+// Mengatur proses instalasi aplikasi ke perangkat pengguna.
 
+// Menyimpan event instalasi agar bisa dipanggil melalui tombol sendiri.
 let deferredPrompt = null;
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
+// Mengecek apakah aplikasi sudah berjalan dalam mode standalone.
+const isStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+// Memberikan petunjuk instalasi sesuai browser dan perangkat pengguna.
+function installHelp() {
+    if (window.isSecureContext === false) {
+        return 'Installing needs HTTPS (or localhost). Open the app from a secure address and try again.';
+    }
+    const ua = navigator.userAgent;
+    const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) return 'Tap the Share button, then choose "Add to Home Screen".';
+    if (/firefox/i.test(ua) && !/android/i.test(ua)) {
+        return 'Firefox on desktop cannot install web apps. Open this page in Chrome or Edge to install it.';
+    }
+    if (/safari/i.test(ua) && !/chrome|chromium|crios|edg|android/i.test(ua)) {
+        return 'In Safari, choose File > Add to Dock.';
+    }
+    return 'Open the browser menu and choose "Install app" (or "Add to Home screen"). Chrome and Edge also show an install icon in the address bar.';
+}
+
+// Menangkap event instalasi agar tombol instalasi dapat digunakan.
 window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
+    e.preventDefault();          // keep the event so our own button can trigger it
     deferredPrompt = e;
-    const btn = $('btn-install');
-    if (btn && !isStandalone()) btn.hidden = false;
 });
 
+// Menangani kondisi ketika aplikasi berhasil diinstal.
 window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     const btn = $('btn-install');
     if (btn) btn.hidden = true;
-    showToast('App installed', 'DO . IT! sekarang ada di perangkatmu.');
+    showToast('App installed', 'DO . IT! is now on your device.', null, 6000);
     announce('App installed');
 });
 
+// Mengatur tombol instalasi dan menjalankan proses install aplikasi.
 function initInstall() {
     const btn = $('btn-install');
-    if (!btn || isStandalone()) return;
+    if (!btn) return;
+
+    // The button is always offered until the app is installed. With a native prompt available
+    // it opens it; otherwise it explains how to install it in the current browser.
+    const sync = () => { btn.hidden = isStandalone(); };
+    sync();
+    const mq = window.matchMedia('(display-mode: standalone)');
+    if (mq.addEventListener) mq.addEventListener('change', sync);
 
     btn.addEventListener('click', async () => {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            announce(outcome === 'accepted' ? 'Installing app' : 'Install dismissed');
-            deferredPrompt = null;
-            btn.hidden = true;
-        } else {
-            // iOS Safari tidak punya prompt otomatis
-            showToast('Install DO . IT!', 'Di Safari: tekan Share, lalu "Add to Home Screen".');
+        if (!deferredPrompt) {
+            showToast('Install DO . IT!', installHelp(), null, 12000);
+            return;
         }
+        const promptEvent = deferredPrompt;
+        deferredPrompt = null; // a prompt can only be used once
+        promptEvent.prompt();
+        const { outcome } = await promptEvent.userChoice;
+        announce(outcome === 'accepted' ? 'Installing app' : 'Install dismissed');
+        if (outcome === 'accepted') btn.hidden = true;
     });
-
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) btn.hidden = false;
 }
 
+// Connection Status
+// Mendeteksi perubahan koneksi internet dan menampilkan notifikasi.
+
+// Menampilkan pemberitahuan ketika koneksi terputus atau kembali tersedia.
 function initConnectionStatus() {
     const offline = () => {
-        showToast('You are offline', 'Menampilkan halaman tersimpan. Menambah/mengubah task butuh koneksi.');
+        showToast('You are offline', 'Showing saved pages. Adding or editing tasks needs a connection.', null, 6000);
         announce('You are offline');
     };
     window.addEventListener('offline', offline);
     window.addEventListener('online', () => {
-        showToast('Back online', 'Koneksi kembali normal.');
+        showToast('Back online', 'Your connection is back.', null, 4000);
         announce('Back online');
     });
     if (!navigator.onLine) offline();
 }
 
-// Event global
+// Global Events
+// Mengatur event global dan menjalankan seluruh inisialisasi aplikasi.
 
+// Menangani tombol close pada semua notifikasi toast.
 document.addEventListener('click', (e) => {
     const close = e.target.closest('.toast-close');
-    if (close) { close.closest('.toast').remove(); return; }
-
-    // klik di mana saja pada kartu task membuka detailnya
-    const row = e.target.closest('.todo-list[data-href]');
-    if (row && !e.target.closest('a, form, input, button')) {
-        location.href = row.dataset.href;
-    }
+    if (close) close.closest('.toast').remove();
 });
 
+// Menjalankan seluruh fitur aplikasi setelah halaman selesai dimuat.
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     initImage();
+    initNotifications();
     initInstall();
     initConnectionStatus();
 
-    // minta izin notifikasi saat jam pengingat diisi
-    const notify = $('notify-at');
-    if (notify && 'Notification' in window) {
-        notify.addEventListener('change', () => {
-            if (notify.value && Notification.permission === 'default') Notification.requestPermission();
-        });
-    }
-
-    // pesan hasil aksi (flash) hilang sendiri dan diumumkan ke screen reader
+    // Menampilkan pesan hasil sementara dan mengumumkannya ke screen reader.
     document.querySelectorAll('.toast[data-auto]').forEach(t => {
         announce(t.querySelector('strong').textContent);
         setTimeout(() => t.remove(), 4000);
     });
 
+    // Mendaftarkan service worker dan memeriksa reminder secara berkala.
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
     checkReminders();
     setInterval(checkReminders, 15000);

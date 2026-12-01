@@ -3,15 +3,18 @@
 session_start();
 date_default_timezone_set('Asia/Jakarta');
 
+// Konfigurasi database
 const DB_HOST = 'localhost';
 const DB_NAME = 'todo_app';
 const DB_USER = 'root';
 const DB_PASS = '';
 
+// Konfigurasi upload file
 const UPLOAD_DIR = __DIR__ . '/uploads/';
 const UPLOAD_URL = 'uploads/';
 const MAX_UPLOAD = 2 * 1024 * 1024; // 2 MB
 
+// koneksi database
 try {
     $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
