@@ -46,8 +46,8 @@ switch ($action) {
         go(url($view, $filter));
 
     case 'save':
-        $title = trim($_POST['description'] ?? '');
-        $desc  = trim($_POST['title'] ?? '');
+        $title = trim($_POST['title'] ?? '');
+        $desc  = trim($_POST['description'] ?? '');
         $due   = $_POST['due'] ?? '';
         $urg   = array_key_exists($_POST['urgency'] ?? '', URGENCY) ? $_POST['urgency'] : 'normal';
         $vis   = ($_POST['visibility'] ?? '') === 'shared' ? 'shared' : 'personal';

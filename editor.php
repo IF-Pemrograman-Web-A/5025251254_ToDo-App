@@ -119,9 +119,9 @@
         </div>
 
         <div class="editor-actions">
-            <button type="submit" name="action" value="delete" class="btn-save"><?= $creating ? 'Add Task' : 'Save Changes' ?></button>
+            <button type="submit" name="action" value="save" class="btn-save"><?= $creating ? 'Add Task' : 'Save Changes' ?></button>
             <?php if ($selected && $isOwner): ?>
-                <button type="submit" name="action" value="save" class="btn-delete" formnovalidate
+                <button type="submit" name="action" value="delete" class="btn-delete" formnovalidate
                         onclick="return confirm('Delete this task?')">Delete Task</button>
             <?php endif; ?>
         </div>
